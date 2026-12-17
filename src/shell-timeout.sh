@@ -169,28 +169,35 @@ fi
 # Set TMOUT if a match was found
 # ----------------------------------------------------------------------
 if [ -n "$_match" ]; then
-    TMOUT=${TMOUT_SECONDS}
-    export TMOUT
+    # Check if TMOUT is already readonly to avoid error when setting
+    # Use a subshell to test - if readonly, assignment fails and subshell exits 1
+    _tmout_already_readonly=0
+    (TMOUT=999999) 2>/dev/null || _tmout_already_readonly=1
 
-    case ${TMOUT_READONLY-} in
-        yes | YES | true | TRUE | 1)
-            # Check whether this user is exempt from readonly enforcement
-            _noreadonly=
-            # shellcheck disable=SC2086
-            for _u in $(printf '%s\n' ${TMOUT_UIDS_NOREADONLY-}); do
-                [ "${_u}" = "${UID}" ] && _noreadonly=yes && break
-            done
-            if [ -z "${_noreadonly}" ] && [ -n "${TMOUT_GIDS_NOREADONLY-}" ]; then
-                for _gid in $(id -G 2>/dev/null); do
-                    # shellcheck disable=SC2086
-                    for _g in $(printf '%s\n' ${TMOUT_GIDS_NOREADONLY-}); do
-                        [ "${_g}" = "${_gid}" ] && _noreadonly=yes && break 2
-                    done
+    if [ "${_tmout_already_readonly}" -eq 0 ]; then
+        TMOUT=${TMOUT_SECONDS}
+        export TMOUT
+
+        case ${TMOUT_READONLY-} in
+            yes | YES | true | TRUE | 1)
+                # Check whether this user is exempt from readonly enforcement
+                _noreadonly=
+                # shellcheck disable=SC2086
+                for _u in $(printf '%s\n' ${TMOUT_UIDS_NOREADONLY-}); do
+                    [ "${_u}" = "${UID}" ] && _noreadonly=yes && break
                 done
-            fi
-            [ -z "${_noreadonly}" ] && readonly TMOUT
-            ;;
-    esac
+                if [ -z "${_noreadonly}" ] && [ -n "${TMOUT_GIDS_NOREADONLY-}" ]; then
+                    for _gid in $(id -G 2>/dev/null); do
+                        # shellcheck disable=SC2086
+                        for _g in $(printf '%s\n' ${TMOUT_GIDS_NOREADONLY-}); do
+                            [ "${_g}" = "${_gid}" ] && _noreadonly=yes && break 2
+                        done
+                    done
+                fi
+                [ -z "${_noreadonly}" ] && readonly TMOUT
+                ;;
+        esac
+    fi
 fi
 
 # ----------------------------------------------------------------------

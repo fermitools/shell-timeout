@@ -50,6 +50,16 @@ rpm: sources
 TEST_TARGETS := $(shell grep -E '^test-[a-zA-Z0-9_-]+:' $(firstword $(MAKEFILE_LIST)) | cut -d: -f1 | sort -u)
 test: shfmt $(TEST_TARGETS)
 
+test-already-readonly: | test-build-test-container
+	@echo ''
+	@echo '--------------------------------'
+	@echo 'test timeout is already readonly'
+	@echo '--------------------------------'
+	# bash - TMOUT already readonly, script should not error
+	podman run -u 1000:0 --rm -v "$(current_dir)/src/shell-timeout.sh:/shell-timeout.sh:ro,z" -v "$(current_dir)/tests/tmout-is-already-readonly:/etc/default:ro,z" shell-timeout:latest /bin/bash -c 'readonly TMOUT=100; source /shell-timeout.sh; echo "x$${TMOUT}x"' | grep -q x100x
+	# zsh - TMOUT already readonly, script should not error
+	podman run -u 1000:0 --rm -v "$(current_dir)/src/shell-timeout.sh:/shell-timeout.sh:ro,z" -v "$(current_dir)/tests/tmout-is-already-readonly:/etc/default:ro,z" shell-timeout:latest /bin/zsh -c 'readonly TMOUT=100; source /shell-timeout.sh; echo "x$${TMOUT}x"' | grep -q x100x
+
 test-basic-syntax:
 	@echo ''
 	@echo '--------------------------------'
