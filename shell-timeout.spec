@@ -2,7 +2,7 @@
 %bcond tests 0
 
 Name:		shell-timeout
-Version:	0.3.0
+Version:	0.3.1
 Release:	%autorelease
 BuildArch:	noarch
 
